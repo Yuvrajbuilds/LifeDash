@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — Life Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- ── Summary cards ─────────────────────────────────────────────────────── -->
+<section class="cards-grid">
+  <div class="card card-accent-blue">
+    <div class="card-icon">✓</div>
+    <div class="card-body">
+      <div class="card-label">Total Tasks</div>
+      <div class="card-value">{{ total_tasks }}</div>
+      <div class="card-sub">{{ completed_tasks }} completed</div>
+    </div>
+  </div>
+
+  <div class="card card-accent-green">
+    <div class="card-icon">⚡</div>
+    <div class="card-body">
+      <div class="card-label">In Progress</div>
+      <div class="card-value">{{ in_progress }}</div>
+      <div class="card-sub">{{ pending_tasks }} pending</div>
+    </div>
+  </div>
+
+  <div class="card card-accent-orange">
+    <div class="card-icon">₹</div>
+    <div class="card-body">
+      <div class="card-label">Total Expenses</div>
+      <div class="card-value">₹{{ '{:,.0f}'.format(total_expenses) }}</div>
+      <div class="card-sub">All time</div>
+    </div>
+  </div>
+
+  <div class="card card-accent-purple">
+    <div class="card-icon">📅</div>
+    <div class="card-body">
+      <div class="card-label">This Month</div>
+      <div class="card-value">₹{{ '{:,.0f}'.format(month_expenses) }}</div>
+      <div class="card-sub">Current month spend</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Quick-add row ─────────────────────────────────────────────────────── -->
+<section class="quick-add-row">
+  <!-- Quick add task -->
+  <div class="panel">
+    <h2 class="panel-title">➕ Quick Add Task</h2>
+    <form method="POST" action="{{ url_for('tasks.create') }}" class="quick-form">
+      <input type="text" name="name" placeholder="What needs to be done?" required />
+      <select name="priority">
+        <option value="low">🟢 Low</option>
+        <option value="medium" selected>🟡 Medium</option>
+        <option value="high">🔴 High</option>
+      </select>
+      <input type="date" name="due_date" />
+      <button type="submit" class="btn btn-primary">Add</button>
+    </form>
+  </div>
+
+  <!-- Quick add expense -->
+  <div class="panel">
+    <h2 class="panel-title">💸 Quick Add Expense</h2>
+    <form method="POST" action="{{ url_for('expenses.create') }}" class="quick-form">
+      <input type="text" name="title" placeholder="What did you spend on?" required />
+      <input type="number" name="amount" placeholder="Amount (₹)" step="0.01" min="0" required />
+      <select name="category">
+        {% for cat in ['Food & Dining','Transport','Shopping','Entertainment','Health','Utilities','Education','Travel','Other'] %}
+          <option>{{ cat }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary">Add</button>
+    </form>
+  </div>
+</section>
+
+<!-- ── Charts ────────────────────────────────────────────────────────────── -->
+<section class="charts-row">
+  <div class="panel chart-panel">
+    <h2 class="panel-title">📊 Monthly Expenses</h2>
+    <canvas id="barChart" height="200"></canvas>
+  </div>
+
+  <div class="panel chart-panel">
+    <h2 class="panel-title">🍕 Spending by Category</h2>
+    {% if categories %}
+      <canvas id="pieChart" height="200"></canvas>
+    {% else %}
+      <div class="empty-chart">No expense data yet. Add some expenses to see the breakdown.</div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- ── Recent activity ───────────────────────────────────────────────────── -->
+<section class="recent-row">
+  <!-- Recent tasks -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">📋 Recent Tasks</h2>
+      <a href="{{ url_for('tasks.index') }}" class="panel-link">View all →</a>
+    </div>
+    {% if recent_tasks %}
+      <ul class="recent-list">
+        {% for task in recent_tasks %}
+          <li class="recent-item {% if task.status == 'completed' %}done{% endif %}">
+            <form method="POST" action="{{ url_for('tasks.toggle', task_id=task.id) }}"
+                  class="inline-form toggle-form" data-task-id="{{ task.id }}">
+              <button type="submit" class="toggle-btn" title="Toggle complete">
+                {{ '✓' if task.status == 'completed' else '○' }}
+              </button>
+            </form>
+            <span class="recent-name">{{ task.name }}</span>
+            <span class="badge badge-{{ task.priority }}">{{ task.priority }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty-msg">No tasks yet. Add one above!</p>
+    {% endif %}
+  </div>
+
+  <!-- Recent expenses -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">💰 Recent Expenses</h2>
+      <a href="{{ url_for('expenses.index') }}" class="panel-link">View all →</a>
+    </div>
+    {% if recent_expenses %}
+      <ul class="recent-list">
+        {% for exp in recent_expenses %}
+          <li class="recent-item">
+            <span class="exp-cat-dot cat-{{ exp.category | replace(' & ','_') | replace(' ','_') | lower }}">●</span>
+            <span class="recent-name">{{ exp.title }}</span>
+            <span class="exp-amount">₹{{ '{:,.0f}'.format(exp.amount) }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty-msg">No expenses yet. Add one above!</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+
+{% block extra_scripts %}
+<script>
+// ── Pass server-side data to JS safely using Jinja's tojson filter ───────────
+const CHART_DATA = {
+  monthly: {
+    labels:  {{ monthly_labels  | tojson }},
+    amounts: {{ monthly_amounts | tojson }},
+  },
+  categories: {
+    labels:  {{ categories  | tojson }},
+    amounts: {{ cat_amounts | tojson }},
+  }
+};
+</script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

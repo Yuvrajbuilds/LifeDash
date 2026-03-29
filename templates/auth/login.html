@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Login — Life Dashboard{% endblock %}
+
+{% block auth_content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <span class="logo-icon big">◈</span>
+      <h1>Life<strong>Dashboard</strong></h1>
+      <p>Your personal productivity hub</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form">
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username"
+               placeholder="Enter your username" required autocomplete="username" />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password"
+               placeholder="Enter your password" required autocomplete="current-password" />
+      </div>
+
+      <label class="checkbox-label">
+        <input type="checkbox" name="remember" /> Remember me
+      </label>
+
+      <button type="submit" class="btn btn-primary btn-full">Sign In →</button>
+    </form>
+
+    <p class="auth-switch">
+      Don't have an account?
+      <a href="{{ url_for('auth.register') }}">Create one</a>
+    </p>
+  </div>
+
+  <!-- Decorative panels -->
+  <div class="auth-deco">
+    <div class="deco-card">
+      <div class="deco-stat">📋 <span>Task Manager</span></div>
+      <div class="deco-stat">💰 <span>Expense Tracker</span></div>
+      <div class="deco-stat">📊 <span>Analytics</span></div>
+      <div class="deco-stat">🌙 <span>Dark Mode</span></div>
+    </div>
+    <p class="deco-tagline">Stay organised.<br />Stay focused.</p>
+  </div>
+</div>
+{% endblock %}

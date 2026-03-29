@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% block title %}Tasks — Life Dashboard{% endblock %}
+{% block page_title %}Tasks{% endblock %}
+
+{% block content %}
+<!-- ── Add task form ──────────────────────────────────────────────────────── -->
+<div class="panel mb-4">
+  <h2 class="panel-title">➕ New Task</h2>
+  <form method="POST" action="{{ url_for('tasks.create') }}" class="add-form">
+    <div class="form-row">
+      <div class="form-group flex-3">
+        <label>Task name</label>
+        <input type="text" name="name" placeholder="What needs to be done?" required />
+      </div>
+      <div class="form-group">
+        <label>Priority</label>
+        <select name="priority">
+          <option value="low">🟢 Low</option>
+          <option value="medium" selected>🟡 Medium</option>
+          <option value="high">🔴 High</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Due date</label>
+        <input type="date" name="due_date" />
+      </div>
+      <div class="form-group align-end">
+        <button type="submit" class="btn btn-primary">Add Task</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- ── Filter bar ────────────────────────────────────────────────────────── -->
+<div class="filter-bar">
+  <span class="filter-label">Filter:</span>
+  {% for status in ['all','pending','in_progress','completed'] %}
+    <a href="{{ url_for('tasks.index', status=status, priority=filter_priority) }}"
+       class="filter-chip {% if filter_status == status %}active{% endif %}">
+      {{ status | replace('_',' ') | title }}
+    </a>
+  {% endfor %}
+  <span class="filter-sep">|</span>
+  {% for p in ['all','low','medium','high'] %}
+    <a href="{{ url_for('tasks.index', status=filter_status, priority=p) }}"
+       class="filter-chip filter-chip-sm {% if filter_priority == p %}active{% endif %}">
+      {{ p | title }}
+    </a>
+  {% endfor %}
+</div>
+
+<!-- ── Task list ─────────────────────────────────────────────────────────── -->
+{% if tasks %}
+  <div class="task-list">
+    {% for task in tasks %}
+      <div class="task-card {% if task.status == 'completed' %}task-done{% endif %}"
+           id="task-{{ task.id }}">
+
+        <!-- Toggle complete -->
+        <form method="POST" action="{{ url_for('tasks.toggle', task_id=task.id) }}"
+              class="toggle-form inline-form" data-task-id="{{ task.id }}">
+          <button type="submit" class="check-btn {% if task.status == 'completed' %}checked{% endif %}">
+            {% if task.status == 'completed' %}✓{% else %}○{% endif %}
+          </button>
+        </form>
+
+        <div class="task-info">
+          <div class="task-name">{{ task.name }}</div>
+          <div class="task-meta">
+            <span class="badge badge-{{ task.priority }}">{{ task.priority }}</span>
+            <span class="badge badge-status-{{ task.status }}">
+              {{ task.status | replace('_', ' ') | title }}
+            </span>
+            {% if task.due_date %}
+              <span class="task-due">📅 {{ task.due_date.strftime('%d %b %Y') }}</span>
+            {% endif %}
+            <span class="task-date">Added {{ task.created_at.strftime('%d %b') }}</span>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="task-actions">
+          <button class="btn-icon edit-task-btn"
+                  data-id="{{ task.id }}"
+                  data-name="{{ task.name }}"
+                  data-status="{{ task.status }}"
+                  data-priority="{{ task.priority }}"
+                  data-due="{{ task.due_date.isoformat() if task.due_date else '' }}"
+                  title="Edit">✎</button>
+
+          <form method="POST" action="{{ url_for('tasks.delete', task_id=task.id) }}"
+                class="inline-form"
+                onsubmit="return confirm('Delete this task?')">
+            <button type="submit" class="btn-icon btn-icon-danger" title="Delete">✕</button>
+          </form>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <div class="empty-icon">📭</div>
+    <h3>No tasks found</h3>
+    <p>Add your first task using the form above.</p>
+  </div>
+{% endif %}
+
+<!-- ── Edit modal ────────────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="editTaskModal" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Edit Task</h3>
+      <button class="modal-close" id="closeTaskModal">×</button>
+    </div>
+    <form method="POST" id="editTaskForm" class="modal-form">
+      <input type="hidden" name="_method" value="POST" />
+      <div class="form-group">
+        <label>Task name</label>
+        <input type="text" name="name" id="editTaskName" required />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Status</label>
+          <select name="status" id="editTaskStatus">
+            <option value="pending">Pending</option>
+            <option value="in_progress">In Progress</option>
+            <option value="completed">Completed</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Priority</label>
+          <select name="priority" id="editTaskPriority">
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Due date</label>
+        <input type="date" name="due_date" id="editTaskDue" />
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="cancelTaskModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

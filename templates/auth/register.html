@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block title %}Register — Life Dashboard{% endblock %}
+
+{% block auth_content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <span class="logo-icon big">◈</span>
+      <h1>Life<strong>Dashboard</strong></h1>
+      <p>Create your free account</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('auth.register') }}" class="auth-form">
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username"
+               placeholder="Choose a username" required minlength="3"
+               autocomplete="username" />
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email"
+               placeholder="your@email.com" required autocomplete="email" />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password"
+               placeholder="At least 6 characters" required minlength="6"
+               autocomplete="new-password" />
+      </div>
+
+      <div class="form-group">
+        <label for="confirm_password">Confirm Password</label>
+        <input type="password" id="confirm_password" name="confirm_password"
+               placeholder="Repeat your password" required
+               autocomplete="new-password" />
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full">Create Account →</button>
+    </form>
+
+    <p class="auth-switch">
+      Already have an account?
+      <a href="{{ url_for('auth.login') }}">Sign in</a>
+    </p>
+  </div>
+
+  <div class="auth-deco">
+    <div class="deco-card">
+      <div class="deco-stat">📋 <span>Task Manager</span></div>
+      <div class="deco-stat">💰 <span>Expense Tracker</span></div>
+      <div class="deco-stat">📊 <span>Analytics</span></div>
+      <div class="deco-stat">🌙 <span>Dark Mode</span></div>
+    </div>
+    <p class="deco-tagline">Stay organised.<br />Stay focused.</p>
+  </div>
+</div>
+{% endblock %}

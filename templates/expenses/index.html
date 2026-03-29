@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+{% block title %}Expenses — Life Dashboard{% endblock %}
+{% block page_title %}Expenses{% endblock %}
+
+{% block content %}
+<!-- ── Summary header ────────────────────────────────────────────────────── -->
+<div class="expense-summary-bar">
+  <div class="summary-pill">
+    <span class="summary-label">Filtered Total</span>
+    <span class="summary-amount">₹{{ '{:,.2f}'.format(total) }}</span>
+  </div>
+</div>
+
+<!-- ── Add expense form ──────────────────────────────────────────────────── -->
+<div class="panel mb-4">
+  <h2 class="panel-title">💸 New Expense</h2>
+  <form method="POST" action="{{ url_for('expenses.create') }}" class="add-form">
+    <div class="form-row">
+      <div class="form-group flex-3">
+        <label>Title</label>
+        <input type="text" name="title" placeholder="What did you spend on?" required />
+      </div>
+      <div class="form-group">
+        <label>Amount (₹)</label>
+        <input type="number" name="amount" placeholder="0.00" step="0.01" min="0.01" required />
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group flex-2">
+        <label>Category</label>
+        <select name="category">
+          {% for cat in categories %}
+            <option>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" name="date" />
+      </div>
+      <div class="form-group flex-2">
+        <label>Note (optional)</label>
+        <input type="text" name="note" placeholder="Any extra detail..." />
+      </div>
+      <div class="form-group align-end">
+        <button type="submit" class="btn btn-primary">Add</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- ── Category filter ───────────────────────────────────────────────────── -->
+<div class="filter-bar">
+  <a href="{{ url_for('expenses.index', category='all') }}"
+     class="filter-chip {% if filter_cat == 'all' %}active{% endif %}">All</a>
+  {% for cat in categories %}
+    <a href="{{ url_for('expenses.index', category=cat) }}"
+       class="filter-chip {% if filter_cat == cat %}active{% endif %}">{{ cat }}</a>
+  {% endfor %}
+</div>
+
+<!-- ── Expense table ─────────────────────────────────────────────────────── -->
+{% if expenses %}
+  <div class="panel">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Title</th>
+            <th>Category</th>
+            <th>Note</th>
+            <th class="text-right">Amount</th>
+            <th class="text-center">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for exp in expenses %}
+            <tr>
+              <td class="date-cell">{{ exp.date.strftime('%d %b %Y') }}</td>
+              <td class="title-cell">{{ exp.title }}</td>
+              <td>
+                <span class="badge-cat">{{ exp.category }}</span>
+              </td>
+              <td class="note-cell">{{ exp.note or '—' }}</td>
+              <td class="amount-cell text-right">₹{{ '{:,.2f}'.format(exp.amount) }}</td>
+              <td class="text-center">
+                <div class="action-group">
+                  <button class="btn-icon edit-exp-btn"
+                          data-id="{{ exp.id }}"
+                          data-title="{{ exp.title }}"
+                          data-amount="{{ exp.amount }}"
+                          data-category="{{ exp.category }}"
+                          data-date="{{ exp.date.isoformat() }}"
+                          data-note="{{ exp.note or '' }}"
+                          title="Edit">✎</button>
+                  <form method="POST" action="{{ url_for('expenses.delete', exp_id=exp.id) }}"
+                        class="inline-form"
+                        onsubmit="return confirm('Delete this expense?')">
+                    <button type="submit" class="btn-icon btn-icon-danger" title="Delete">✕</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="empty-state">
+    <div class="empty-icon">💸</div>
+    <h3>No expenses found</h3>
+    <p>Start tracking by adding an expense above.</p>
+  </div>
+{% endif %}
+
+<!-- ── Edit expense modal ─────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="editExpModal" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Edit Expense</h3>
+      <button class="modal-close" id="closeExpModal">×</button>
+    </div>
+    <form method="POST" id="editExpForm" class="modal-form">
+      <div class="form-group">
+        <label>Title</label>
+        <input type="text" name="title" id="editExpTitle" required />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Amount (₹)</label>
+          <input type="number" name="amount" id="editExpAmount" step="0.01" min="0.01" required />
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" name="date" id="editExpDate" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select name="category" id="editExpCat">
+          {% for cat in categories %}
+            <option>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Note</label>
+        <input type="text" name="note" id="editExpNote" />
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="cancelExpModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
